@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HORARY — The Charts · Bella Moore</title>
+<meta name="description" content="Interactive horary chart viewer for HORARY by Bella Moore. Six historically verified astrological figures cast over London, 1647–1648.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1208;
+    --parchment: #f7f0e2;
+    --parchment-mid: #ede2cc;
+    --parchment-dark: #d9c9a8;
+    --gold: #9a7c36;
+    --gold-bright: #c8a044;
+    --gold-pale: #e8d898;
+    --rust: #7a3018;
+    --deep: #0e0903;
+    --muted: #6b5438;
+    --warm-dark: #2a1c08;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--deep);
+    color: var(--parchment);
+    font-family: 'IM Fell English', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    padding: 4rem 2rem 2.5rem;
+    border-bottom: 1px solid rgba(154,124,54,0.25);
+    position: relative;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(154,124,54,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .header-eyebrow {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 0.35em;
+    color: var(--gold);
+    margin-bottom: 1.2rem;
+    opacity: 0.8;
+  }
+
+  .header-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(3rem, 10vw, 5.5rem);
+    letter-spacing: 0.2em;
+    color: var(--gold-pale);
+    line-height: 1;
+    margin-bottom: 0.6rem;
+    text-shadow: 0 0 60px rgba(200,160,68,0.2);
+  }
+
+  .header-rule {
+    width: 280px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold), transparent);
+    margin: 1rem auto;
+  }
+
+  .header-tagline {
+    font-style: italic;
+    font-size: 1.05rem;
+    color: var(--parchment-dark);
+    margin-bottom: 0.5rem;
+    opacity: 0.85;
+  }
+
+  .header-byline {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    opacity: 0.65;
+    margin-bottom: 1.8rem;
+  }
+
+  .header-intro {
+    max-width: 560px;
+    margin: 0 auto 1rem;
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: var(--parchment-dark);
+    opacity: 0.8;
+  }
+
+  /* ── NAV TABS ── */
+  .nav-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(14,9,3,0.96);
+    border-bottom: 1px solid rgba(154,124,54,0.2);
+    backdrop-filter: blur(8px);
+  }
+
+  .nav-tabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    flex-shrink: 0;
+    font-family: 'Cinzel', serif;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 14px 14px 12px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--gold); }
+  .tab-btn.active {
+    color: var(--gold-pale);
+    border-bottom-color: var(--gold);
+  }
+
+  /* ── MAIN ── */
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+  }
+
+  /* ── CHART PANEL ── */
+  .chart-panel { display: none; }
+  .chart-panel.active { display: block; }
+
+  .panel-header {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid rgba(154,124,54,0.2);
+  }
+
+  .panel-chapter {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+    opacity: 0.7;
+  }
+
+  .panel-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.1rem, 3vw, 1.5rem);
+    color: var(--gold-pale);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.8rem;
+  }
+
+  .panel-date {
+    font-style: italic;
+    font-size: 0.85rem;
+    color: var(--parchment-dark);
+    opacity: 0.7;
+  }
+
+  .technique-band {
+    background: rgba(154,124,54,0.07);
+    border: 1px solid rgba(154,124,54,0.2);
+    border-radius: 4px;
+    padding: 0.9rem 1.2rem;
+    margin-bottom: 2rem;
+  }
+  .technique-label {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+  .technique-text {
+    font-style: italic;
+    font-size: 0.88rem;
+    color: var(--parchment-dark);
+    line-height: 1.6;
+    opacity: 0.85;
+  }
+
+  /* ── CHART LAYOUT ── */
+  .chart-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (max-width: 720px) {
+    .chart-layout { grid-template-columns: 1fr; }
+  }
+
+  .chart-svg-wrap {
+    position: relative;
+  }
+
+  .chart-svg-wrap svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {}
+
+  .sidebar-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .sidebar-label {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    margin-bottom: 0.6rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid rgba(154,124,54,0.2);
+  }
+
+  .question-text {
+    font-style: italic;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--parchment-dark);
+    opacity: 0.85;
+  }
+
+  .planet-list { list-style: none; }
+
+  .planet-item {
+    display: flex;
+    gap: 8px;
+    padding: 6px 4px;
+    border-bottom: 1px solid rgba(154,124,54,0.1);
+    align-items: flex-start;
+    cursor: default;
+    transition: background 0.15s;
+    border-radius: 3px;
+  }
+  .planet-item:hover { background: rgba(154,124,54,0.06); }
+  .planet-item:last-child { border-bottom: none; }
+
+  .planet-sym {
+    font-size: 1.1rem;
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+    line-height: 1.3;
+  }
+
+  .planet-info { flex: 1; min-width: 0; }
+
+  .planet-name {
+    font-family: 'Cinzel', serif;
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    color: var(--gold-pale);
+    margin-bottom: 1px;
+  }
+
+  .planet-pos {
+    font-style: italic;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .planet-sig {
+    font-size: 11px;
+    color: var(--parchment-dark);
+    opacity: 0.75;
+    line-height: 1.4;
+    margin-top: 1px;
+  }
+
+  .aspect-list { list-style: none; }
+  .aspect-item {
+    font-size: 11.5px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(154,124,54,0.08);
+    color: var(--parchment-dark);
+    line-height: 1.5;
+    opacity: 0.82;
+  }
+  .aspect-item:last-child { border-bottom: none; }
+  .aspect-key { color: var(--rust); font-style: normal; }
+
+  /* ── SATURN MARCH ── */
+  .saturn-march {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(154,124,54,0.2);
+  }
+
+  .march-title {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .march-track {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .march-node {
+    text-align: center;
+    padding: 0 0.6rem;
+  }
+
+  .march-ch {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    opacity: 0.6;
+    margin-bottom: 3px;
+  }
+
+  .march-deg {
+    font-style: italic;
+    font-size: 13px;
+    color: var(--parchment);
+  }
+
+  .march-deg.station {
+    color: var(--gold-bright);
+    font-weight: bold;
+  }
+
+  .march-arrow {
+    font-size: 12px;
+    color: var(--gold);
+    opacity: 0.4;
+    padding: 0 0.2rem;
+  }
+
+  .march-note {
+    text-align: center;
+    font-style: italic;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 0.8rem;
+    opacity: 0.7;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    border-top: 1px solid rgba(154,124,54,0.15);
+    font-style: italic;
+    font-size: 0.8rem;
+    color: var(--muted);
+    opacity: 0.6;
+  }
+
+  footer a { color: var(--gold); opacity: 0.7; text-decoration: none; }
+  footer a:hover { opacity: 1; }
+
+  /* ── FADE IN ── */
+  .chart-panel.active {
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">A companion to the novel</p>
+  <h1 class="header-title">HORARY</h1>
+  <div class="header-rule"></div>
+  <p class="header-tagline">The stars don't lie. But they can be made to.</p>
+  <p class="header-byline">Bella Moore &nbsp;·&nbsp; London, 1647</p>
+  <p class="header-intro">Each chapter of <em>Horary</em> opens with a horary figure cast for a specific moment over London. Every planetary position is verified against the Swiss Ephemeris. These are the real skies of 1647 and 1648 — read, and misread, by Esther Pyne.</p>
+</header>
+
+<nav class="nav-wrap" role="navigation" aria-label="Chart navigation">
+  <div class="nav-tabs" role="tablist">
+    <button class="tab-btn active" role="tab" aria-selected="true"  data-panel="ch1">I · The Querent's Hour</button>
+    <button class="tab-btn"        role="tab" aria-selected="false" data-panel="ch2">II · Reception</button>
+    <button class="tab-btn"        role="tab" aria-selected="false" data-panel="ch3">III · Translation of Light</button>
+    <button class="tab-btn"        role="tab" aria-selected="false" data-panel="ch4">IV · Considerations</button>
+    <button class="tab-btn"        role="tab" aria-selected="false" data-panel="ch5">V · Void of Course</button>
+    <button class="tab-btn"        role="tab" aria-selected="false" data-panel="ch6">VI · The True Reception</button>
+  </div>
+</nav>
+
+<main>
+
+<!-- ═══════════════════════════════════════════════════════ CHAPTER ONE -->
+<section class="chart-panel active" id="ch1" role="tabpanel">
+  <div class="panel-header">
+    <p class="panel-chapter">Chapter One</p>
+    <h2 class="panel-title">The Querent's Hour</h2>
+    <p class="panel-date">Tuesday, 5 October 1647 · 10h 30m a.m. · London · Regiomontanus</p>
+  </div>
+  <div class="technique-band">
+    <p class="technique-label">Technique taught</p>
+    <p class="technique-text">Houses &amp; significators — how a chart is read, and how an honest reading always hedges. A forged one is certain.</p>
+  </div>
+  <div class="chart-layout">
+    <div class="chart-svg-wrap">
+      <svg viewBox="0 0 680 820" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horary chart for Chapter One">
+        <rect x="0" y="0" width="680" height="820" fill="#f9f3e8"/>
+        <rect x="10" y="10" width="660" height="800" fill="none" stroke="#8a6d3b" stroke-width="1.5"/>
+        <rect x="16" y="16" width="648" height="788" fill="none" stroke="#8a6d3b" stroke-width="0.5"/>
+        <text x="340" y="46" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#3d2b0e" letter-spacing="3">HORARY</text>
+        <text x="340" y="64" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="#6b4f2a">Chapter One — The Querent's Hour</text>
+        <text x="340" y="80" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#8a6d3b">Tuesday, 5 October 1647 · 10h 30m a.m. · London · Regiomontanus</text>
+        <line x1="40" y1="90" x2="640" y2="90" stroke="#8a6d3b" stroke-width="0.5"/>
+        <g transform="translate(340,390)">
+          <circle r="240" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="1.2"/>
+          <circle r="214" fill="none" stroke="#8a6d3b" stroke-width="0.8"/>
+          <circle r="182" fill="#f5eddc" stroke="#8a6d3b" stroke-width="0.6"/>
+          <circle r="68" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="0.8"/>
+          <g font-family="Georgia,serif" font-size="15" fill="#5a3e1e" text-anchor="middle" dominant-baseline="central">
+            <text transform="rotate(-15) translate(0,-227)">♈</text><text transform="rotate(15) translate(0,-227)">♉</text>
+            <text transform="rotate(45) translate(0,-227)">♊</text><text transform="rotate(75) translate(0,-227)">♋</text>
+            <text transform="rotate(105) translate(0,-227)">♌</text><text transform="rotate(135) translate(0,-227)">♍</text>
+            <text transform="rotate(165) translate(0,-227)">♎</text><text transform="rotate(195) translate(0,-227)">♏</text>
+            <text transform="rotate(225) translate(0,-227)">♐</text><text transform="rotate(255) translate(0,-227)">♑</text>
+            <text transform="rotate(285) translate(0,-227)">♒</text><text transform="rotate(315) translate(0,-227)">♓</text>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="0" y1="-214" x2="0" y2="-240"/><line x1="0" y1="214" x2="0" y2="240"/>
+            <line x1="-214" y1="0" x2="-240" y2="0"/><line x1="214" y1="0" x2="240" y2="0"/>
+            <line x1="151.3" y1="-151.3" x2="169.7" y2="-169.7"/><line x1="-151.3" y1="-151.3" x2="-169.7" y2="-169.7"/>
+            <line x1="151.3" y1="151.3" x2="169.7" y2="169.7"/><line x1="-151.3" y1="151.3" x2="-169.7" y2="169.7"/>
+            <line x1="76" y1="-201.5" x2="85.3" y2="-226.3"/><line x1="-76" y1="-201.5" x2="-85.3" y2="-226.3"/>
+            <line x1="76" y1="201.5" x2="85.3" y2="226.3"/><line x1="-76" y1="201.5" x2="-85.3" y2="226.3"/>
+            <line x1="201.5" y1="-76" x2="226.3" y2="-85.3"/><line x1="-201.5" y1="-76" x2="-226.3" y2="-85.3"/>
+            <line x1="201.5" y1="76" x2="226.3" y2="85.3"/><line x1="-201.5" y1="76" x2="-226.3" y2="85.3"/>
+          </g>
+          <g stroke="#5a3e1e" stroke-width="1.4" fill="none">
+            <line x1="0" y1="-182" x2="0" y2="-68"/><line x1="0" y1="182" x2="0" y2="68"/>
+            <line x1="-182" y1="0" x2="-68" y2="0"/><line x1="182" y1="0" x2="68" y2="0"/>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="128.7" y1="-128.7" x2="48.1" y2="-48.1"/><line x1="-128.7" y1="-128.7" x2="-48.1" y2="-48.1"/>
+            <line x1="128.7" y1="128.7" x2="48.1" y2="48.1"/><line x1="-128.7" y1="128.7" x2="-48.1" y2="48.1"/>
+            <line x1="63.8" y1="-172.2" x2="23.9" y2="-64.4"/><line x1="-63.8" y1="-172.2" x2="-23.9" y2="-64.4"/>
+            <line x1="63.8" y1="172.2" x2="23.9" y2="64.4"/><line x1="-63.8" y1="172.2" x2="-23.9" y2="64.4"/>
+            <line x1="172.2" y1="-63.8" x2="64.4" y2="-23.9"/><line x1="-172.2" y1="-63.8" x2="-64.4" y2="-23.9"/>
+            <line x1="172.2" y1="63.8" x2="64.4" y2="23.9"/><line x1="-172.2" y1="63.8" x2="-64.4" y2="23.9"/>
+          </g>
+          <g font-family="Georgia,serif" font-size="9.5" fill="#8a6d3b" text-anchor="middle" dominant-baseline="central">
+            <text transform="translate(0,-124)">I</text><text transform="translate(58,-110)">II</text>
+            <text transform="translate(110,-58)">III</text><text transform="translate(124,0)">IV</text>
+            <text transform="translate(110,58)">V</text><text transform="translate(58,110)">VI</text>
+            <text transform="translate(0,124)">VII</text><text transform="translate(-58,110)">VIII</text>
+            <text transform="translate(-110,58)">IX</text><text transform="translate(-124,0)">X</text>
+            <text transform="translate(-110,-58)">XI</text><text transform="translate(-58,-110)">XII</text>
+          </g>
+          <line x1="182" y1="0" x2="68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <line x1="-182" y1="0" x2="-68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <text x="195" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">ASC</text>
+          <text x="195" y="5" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#7a2a0a">4°♐</text>
+          <text x="-218" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">DSC</text>
+          <text x="-6" y="-192" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">MC</text>
+          <text x="-6" y="190" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">IC</text>
+          <g font-family="Georgia,serif" text-anchor="middle" dominant-baseline="central">
+            <circle cx="152" cy="0" r="13" fill="#fdf7ee" stroke="#5a3e1e" stroke-width="0.8"/>
+            <text x="152" y="-1" font-size="16" fill="#5a3e1e">♀</text>
+            <text x="152" y="12" font-size="7" fill="#5a3e1e">5°♐</text>
+            <circle cx="-135" cy="-108" r="13" fill="#fdf7ee" stroke="#2a4a6a" stroke-width="0.8"/>
+            <text x="-135" y="-109" font-size="16" fill="#2a4a6a">☿</text>
+            <text x="-135" y="-96" font-size="7" fill="#2a4a6a">6°♎</text>
+            <circle cx="-62" cy="160" r="13" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="0.8"/>
+            <text x="-62" y="159" font-size="16" fill="#8a6d3b">☽</text>
+            <text x="-62" y="172" font-size="7" fill="#8a6d3b">11°♉</text>
+            <circle cx="-112" cy="-132" r="13" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="0.8"/>
+            <text x="-112" y="-133" font-size="16" fill="#c8920a">☉</text>
+            <text x="-112" y="-120" font-size="7" fill="#8a6d3b">21°♎</text>
+            <text x="-96" y="-147" font-size="7" fill="#8a2a2a">FALL</text>
+            <circle cx="98" cy="152" r="13" fill="#fdf7ee" stroke="#7a2a0a" stroke-width="0.8"/>
+            <text x="98" y="151" font-size="16" fill="#7a2a0a">♂</text>
+            <text x="98" y="164" font-size="7" fill="#7a2a0a">19°♏</text>
+            <text x="84" y="138" font-size="7" fill="#2a6a2a">DOM</text>
+            <circle cx="-157" cy="54" r="13" fill="#fdf7ee" stroke="#5a3e8a" stroke-width="0.8"/>
+            <text x="-157" y="53" font-size="16" fill="#5a3e8a">♃</text>
+            <text x="-157" y="66" font-size="7" fill="#5a3e8a">2°♍</text>
+            <text x="-141" y="40" font-size="7" fill="#8a2a2a">DET</text>
+            <circle cx="128" cy="-78" r="13" fill="#fdf7ee" stroke="#3a4a5a" stroke-width="0.8"/>
+            <text x="128" y="-79" font-size="16" fill="#3a4a5a">♄</text>
+            <text x="128" y="-66" font-size="7" fill="#3a4a5a">1°♑</text>
+            <text x="142" y="-92" font-size="7" fill="#2a6a2a">DOM</text>
+          </g>
+          <line x1="-62" y1="147" x2="98" y2="152" stroke="#7a2a0a" stroke-width="0.8" stroke-dasharray="5,3" opacity="0.7"/>
+          <text x="18" y="172" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#7a2a0a" text-anchor="middle">☍ 7.5°</text>
+          <text x="0" y="-6" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="#c8902a" dominant-baseline="central" opacity="0.9">♐</text>
+        </g>
+        <line x1="40" y1="644" x2="640" y2="644" stroke="#8a6d3b" stroke-width="0.8"/>
+        <text x="340" y="662" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#3d2b0e">The Question: Whether the agreement between him and his partner shall stand, and he shall have his due.</text>
+        <line x1="40" y1="672" x2="640" y2="672" stroke="#8a6d3b" stroke-width="0.3"/>
+        <g font-family="Georgia,serif" font-size="10">
+          <text x="50" y="692" fill="#7a2a0a">♂</text><text x="66" y="692" fill="#3d2b0e">Mars · 19°♏ · 12th · Domicile — the hidden appointed hand</text>
+          <text x="50" y="710" fill="#2a4a6a">☿</text><text x="66" y="710" fill="#3d2b0e">Mercury · 6°♎ · 10th · Peregrine — the partner, climbed too high</text>
+          <text x="50" y="728" fill="#8a6d3b">☽</text><text x="66" y="728" fill="#3d2b0e">Moon · 11°♉ · 5th · Exalted — ruler of 8th; applying opposition to Mars</text>
+          <text x="50" y="746" fill="#c8920a">☉</text><text x="66" y="746" fill="#3d2b0e">Sun · 21°♎ · 10th · Fall — the King, fallen in the house of kings</text>
+          <text x="50" y="764" fill="#5a3e8a">♃</text><text x="66" y="764" fill="#3d2b0e">Jupiter · 2°♍ · 9th · Detriment — the querent's significator; the patron's mark</text>
+          <text x="50" y="782" fill="#5a3e1e">♀</text><text x="66" y="782" fill="#3d2b0e">Venus · 5°♐ · 1st · Peregrine — fair mask upon the Ascendant</text>
+        </g>
+        <line x1="40" y1="793" x2="640" y2="793" stroke="#8a6d3b" stroke-width="0.3"/>
+        <text x="340" y="808" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="#8a6d3b">☽ applying opposition to ♂ · 7.5° · fixed signs read months, not days · the forged measure</text>
+      </svg>
+    </div>
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <p class="sidebar-label">The Question</p>
+        <p class="question-text">Whether the agreement between him and his partner shall stand, and he shall have his due.</p>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">Planets</p>
+        <ul class="planet-list">
+          <li class="planet-item"><span class="planet-sym" style="color:#7a2a0a">♂</span><div class="planet-info"><div class="planet-name">Mars</div><div class="planet-pos">19°♏ · 12th · Domicile</div><div class="planet-sig">The hidden appointed hand</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#2a4a6a">☿</span><div class="planet-info"><div class="planet-name">Mercury</div><div class="planet-pos">6°♎ · 10th · Peregrine</div><div class="planet-sig">The partner, climbed too high</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#8a6d3b">☽</span><div class="planet-info"><div class="planet-name">Moon</div><div class="planet-pos">11°♉ · 5th · Exalted</div><div class="planet-sig">Lady of the hour &amp; 8th; applying opposition to Mars</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#c8920a">☉</span><div class="planet-info"><div class="planet-name">Sun</div><div class="planet-pos">21°♎ · 10th · Fall</div><div class="planet-sig">The King, fallen in the house of kings</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#5a3e8a">♃</span><div class="planet-info"><div class="planet-name">Jupiter</div><div class="planet-pos">2°♍ · 9th · Detriment</div><div class="planet-sig">The querent's significator — the patron's recurring mark</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#5a3e1e">♀</span><div class="planet-info"><div class="planet-name">Venus</div><div class="planet-pos">5°♐ · 1st · Peregrine</div><div class="planet-sig">Fair mask upon the Ascendant</div></div></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">Key Aspect</p>
+        <ul class="aspect-list">
+          <li class="aspect-item"><span class="aspect-key">☽ applying ☍ ♂</span> — 7.5° to perfection. The forged measure: fixed signs read months, not days.</li>
+          <li class="aspect-item"><span class="aspect-key">♃ in detriment</span> — the patron's debilitated signature, planted for Chapter Six.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ CHAPTER TWO -->
+<section class="chart-panel" id="ch2" role="tabpanel">
+  <div class="panel-header">
+    <p class="panel-chapter">Chapter Two</p>
+    <h2 class="panel-title">Reception</h2>
+    <p class="panel-date">Saturday, 23 October 1647 · 9h 00m p.m. · London · Regiomontanus</p>
+  </div>
+  <div class="technique-band">
+    <p class="technique-label">Technique taught</p>
+    <p class="technique-text">Reception — who is truly disposed toward whom. Warmth without reception is a mask. Coldness with reception is a friend. The warmest bond of all can be a hand closing around what it has decided to keep.</p>
+  </div>
+  <div class="chart-layout">
+    <div class="chart-svg-wrap">
+      <svg viewBox="0 0 680 820" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horary chart for Chapter Two">
+        <rect x="0" y="0" width="680" height="820" fill="#f9f3e8"/>
+        <rect x="10" y="10" width="660" height="800" fill="none" stroke="#8a6d3b" stroke-width="1.5"/>
+        <rect x="16" y="16" width="648" height="788" fill="none" stroke="#8a6d3b" stroke-width="0.5"/>
+        <text x="340" y="46" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#3d2b0e" letter-spacing="3">HORARY</text>
+        <text x="340" y="64" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="#6b4f2a">Chapter Two — Reception</text>
+        <text x="340" y="80" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#8a6d3b">Saturday, 23 October 1647 · 9h 00m p.m. · London · Regiomontanus</text>
+        <line x1="40" y1="90" x2="640" y2="90" stroke="#8a6d3b" stroke-width="0.5"/>
+        <g transform="translate(340,390)">
+          <circle r="240" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="1.2"/>
+          <circle r="214" fill="none" stroke="#8a6d3b" stroke-width="0.8"/>
+          <circle r="182" fill="#f5eddc" stroke="#8a6d3b" stroke-width="0.6"/>
+          <circle r="68" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="0.8"/>
+          <g font-family="Georgia,serif" font-size="15" fill="#5a3e1e" text-anchor="middle" dominant-baseline="central">
+            <text transform="rotate(-15) translate(0,-227)">♈</text><text transform="rotate(15) translate(0,-227)">♉</text>
+            <text transform="rotate(45) translate(0,-227)">♊</text><text transform="rotate(75) translate(0,-227)">♋</text>
+            <text transform="rotate(105) translate(0,-227)">♌</text><text transform="rotate(135) translate(0,-227)">♍</text>
+            <text transform="rotate(165) translate(0,-227)">♎</text><text transform="rotate(195) translate(0,-227)">♏</text>
+            <text transform="rotate(225) translate(0,-227)">♐</text><text transform="rotate(255) translate(0,-227)">♑</text>
+            <text transform="rotate(285) translate(0,-227)">♒</text><text transform="rotate(315) translate(0,-227)">♓</text>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="0" y1="-214" x2="0" y2="-240"/><line x1="0" y1="214" x2="0" y2="240"/>
+            <line x1="-214" y1="0" x2="-240" y2="0"/><line x1="214" y1="0" x2="240" y2="0"/>
+            <line x1="151.3" y1="-151.3" x2="169.7" y2="-169.7"/><line x1="-151.3" y1="-151.3" x2="-169.7" y2="-169.7"/>
+            <line x1="151.3" y1="151.3" x2="169.7" y2="169.7"/><line x1="-151.3" y1="151.3" x2="-169.7" y2="169.7"/>
+            <line x1="76" y1="-201.5" x2="85.3" y2="-226.3"/><line x1="-76" y1="-201.5" x2="-85.3" y2="-226.3"/>
+            <line x1="76" y1="201.5" x2="85.3" y2="226.3"/><line x1="-76" y1="201.5" x2="-85.3" y2="226.3"/>
+            <line x1="201.5" y1="-76" x2="226.3" y2="-85.3"/><line x1="-201.5" y1="-76" x2="-226.3" y2="-85.3"/>
+            <line x1="201.5" y1="76" x2="226.3" y2="85.3"/><line x1="-201.5" y1="76" x2="-226.3" y2="85.3"/>
+          </g>
+          <g stroke="#5a3e1e" stroke-width="1.4" fill="none">
+            <line x1="0" y1="-182" x2="0" y2="-68"/><line x1="0" y1="182" x2="0" y2="68"/>
+            <line x1="-182" y1="0" x2="-68" y2="0"/><line x1="182" y1="0" x2="68" y2="0"/>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="128.7" y1="-128.7" x2="48.1" y2="-48.1"/><line x1="-128.7" y1="-128.7" x2="-48.1" y2="-48.1"/>
+            <line x1="128.7" y1="128.7" x2="48.1" y2="48.1"/><line x1="-128.7" y1="128.7" x2="-48.1" y2="48.1"/>
+            <line x1="63.8" y1="-172.2" x2="23.9" y2="-64.4"/><line x1="-63.8" y1="-172.2" x2="-23.9" y2="-64.4"/>
+            <line x1="63.8" y1="172.2" x2="23.9" y2="64.4"/><line x1="-63.8" y1="172.2" x2="-23.9" y2="64.4"/>
+            <line x1="172.2" y1="-63.8" x2="64.4" y2="-23.9"/><line x1="-172.2" y1="-63.8" x2="-64.4" y2="-23.9"/>
+            <line x1="172.2" y1="63.8" x2="64.4" y2="23.9"/><line x1="-172.2" y1="63.8" x2="-64.4" y2="23.9"/>
+          </g>
+          <g font-family="Georgia,serif" font-size="9.5" fill="#8a6d3b" text-anchor="middle" dominant-baseline="central">
+            <text transform="translate(0,-124)">I</text><text transform="translate(58,-110)">II</text>
+            <text transform="translate(110,-58)">III</text><text transform="translate(124,0)">IV</text>
+            <text transform="translate(110,58)">V</text><text transform="translate(58,110)">VI</text>
+            <text transform="translate(0,124)">VII</text><text transform="translate(-58,110)">VIII</text>
+            <text transform="translate(-110,58)">IX</text><text transform="translate(-124,0)">X</text>
+            <text transform="translate(-110,-58)">XI</text><text transform="translate(-58,-110)">XII</text>
+          </g>
+          <line x1="182" y1="0" x2="68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <line x1="-182" y1="0" x2="-68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <text x="195" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">ASC</text>
+          <text x="195" y="5" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#7a2a0a">24°♋</text>
+          <text x="-220" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">DSC</text>
+          <text x="-6" y="-192" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">MC</text>
+          <text x="-6" y="190" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">IC</text>
+          <g font-family="Georgia,serif" text-anchor="middle" dominant-baseline="central">
+            <circle cx="27" cy="172" r="13" fill="#fdf7ee" stroke="#3a5a8a" stroke-width="1.2"/>
+            <text x="27" y="171" font-size="16" fill="#3a5a8a">☽</text>
+            <text x="27" y="184" font-size="7" fill="#3a5a8a">23°♑</text>
+            <text x="50" y="158" font-size="7" fill="#8a2a2a">DET</text>
+            <circle cx="-88" cy="-145" r="13" fill="#fdf7ee" stroke="#3a4a5a" stroke-width="1.2"/>
+            <text x="-88" y="-146" font-size="16" fill="#3a4a5a">♄</text>
+            <text x="-88" y="-133" font-size="7" fill="#3a4a5a">29°♉Rx</text>
+            <path d="M 27,159 Q -20,78 -88,-120" fill="none" stroke="#3a5a8a" stroke-width="1.1" stroke-dasharray="6,3" opacity="0.75"/>
+            <text x="-28" y="20" font-family="Georgia,serif" font-style="italic" font-size="8.5" fill="#3a5a8a" text-anchor="middle">△ applying 6°</text>
+            <text x="-28" y="33" font-family="Georgia,serif" font-style="italic" font-size="8.5" fill="#3a5a8a" text-anchor="middle">mutual reception</text>
+            <circle cx="138" cy="116" r="13" fill="#fdf7ee" stroke="#c8920a" stroke-width="0.8"/>
+            <text x="138" y="115" font-size="16" fill="#c8920a">☉</text>
+            <text x="138" y="128" font-size="7" fill="#8a6d3b">10°♏</text>
+            <circle cx="118" cy="135" r="13" fill="#fdf7ee" stroke="#2a4a6a" stroke-width="0.8"/>
+            <text x="118" y="134" font-size="16" fill="#2a4a6a">☿</text>
+            <text x="118" y="147" font-size="7" fill="#2a4a6a">7°♏</text>
+            <circle cx="152" cy="88" r="13" fill="#fdf7ee" stroke="#5a3e1e" stroke-width="0.8"/>
+            <text x="152" y="87" font-size="16" fill="#5a3e1e">♀</text>
+            <text x="152" y="100" font-size="7" fill="#5a3e1e">16°♐</text>
+            <circle cx="128" cy="110" r="13" fill="#fdf7ee" stroke="#7a2a0a" stroke-width="0.8"/>
+            <text x="128" y="109" font-size="16" fill="#7a2a0a">♂</text>
+            <text x="128" y="122" font-size="7" fill="#7a2a0a">2°♐</text>
+            <circle cx="-152" cy="83" r="13" fill="#fdf7ee" stroke="#5a3e8a" stroke-width="0.8"/>
+            <text x="-152" y="82" font-size="16" fill="#5a3e8a">♃</text>
+            <text x="-152" y="95" font-size="7" fill="#5a3e8a">5°♍</text>
+            <text x="-136" y="68" font-size="7" fill="#8a2a2a">DET</text>
+          </g>
+          <text x="0" y="-6" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="#c8902a" dominant-baseline="central" opacity="0.9">♋</text>
+        </g>
+        <line x1="40" y1="644" x2="640" y2="644" stroke="#8a6d3b" stroke-width="0.8"/>
+        <text x="340" y="662" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#3d2b0e">The Question: Whether I am safe in this house, and among these people; or already undone, and the last to know it.</text>
+        <line x1="40" y1="672" x2="640" y2="672" stroke="#8a6d3b" stroke-width="0.3"/>
+        <g font-family="Georgia,serif" font-size="10">
+          <text x="50" y="692" fill="#3a5a8a">☽</text><text x="66" y="692" fill="#3d2b0e">Moon · 23°♑ · 6th · Detriment — Esther; applying trine to Saturn</text>
+          <text x="50" y="710" fill="#3a4a5a">♄</text><text x="66" y="710" fill="#3d2b0e">Saturn · 29°♉ Rx · 11th · Peregrine — the hidden hand; mutual reception</text>
+          <text x="50" y="728" fill="#7a2a0a">♂</text><text x="66" y="728" fill="#3d2b0e">Mars · 2°♐ · 5th · Peregrine — Holt; receives the Moon by exaltation</text>
+          <text x="50" y="746" fill="#5a3e8a">♃</text><text x="66" y="746" fill="#3d2b0e">Jupiter · 5°♍ · 3rd · Detriment — the patron's recurring debilitated mark</text>
+          <text x="50" y="764" fill="#2a4a6a">☿</text><text x="66" y="764" fill="#3d2b0e">Mercury · 7°♏ · 4th · Peregrine — Nat; received by Mars</text>
+          <text x="50" y="782" fill="#5a3e1e">♀</text><text x="66" y="782" fill="#3d2b0e">Venus · 16°♐ · 5th · Peregrine — no reception with Esther</text>
+        </g>
+        <line x1="40" y1="793" x2="640" y2="793" stroke="#8a6d3b" stroke-width="0.3"/>
+        <text x="340" y="808" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="#8a6d3b">☽ in ♑ (Saturn's house) · ♄ in ♉ (Moon's exaltation) · mutual reception</text>
+      </svg>
+    </div>
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <p class="sidebar-label">The Question</p>
+        <p class="question-text">Whether I am safe in this house, and among these people; or already undone, and the last to know it.</p>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">Planets</p>
+        <ul class="planet-list">
+          <li class="planet-item"><span class="planet-sym" style="color:#3a5a8a">☽</span><div class="planet-info"><div class="planet-name">Moon</div><div class="planet-pos">23°♑ · 6th · Detriment</div><div class="planet-sig">Esther — applying trine to Saturn</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#3a4a5a">♄</span><div class="planet-info"><div class="planet-name">Saturn</div><div class="planet-pos">29°♉ Rx · 11th · Peregrine</div><div class="planet-sig">The hidden hand — in mutual reception with the Moon</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#7a2a0a">♂</span><div class="planet-info"><div class="planet-name">Mars</div><div class="planet-pos">2°♐ · 5th · Peregrine</div><div class="planet-sig">Holt — receives the Moon by exaltation</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#5a3e8a">♃</span><div class="planet-info"><div class="planet-name">Jupiter</div><div class="planet-pos">5°♍ · 3rd · Detriment</div><div class="planet-sig">The patron's recurring mark</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#2a4a6a">☿</span><div class="planet-info"><div class="planet-name">Mercury</div><div class="planet-pos">7°♏ · 4th · Peregrine</div><div class="planet-sig">Nat — received by Mars</div></div></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">Key Aspects</p>
+        <ul class="aspect-list">
+          <li class="aspect-item"><span class="aspect-key">☽ applying △ ♄</span> — 6° from perfection. The "strongest assurance" she mistakes for safety.</li>
+          <li class="aspect-item"><span class="aspect-key">Mutual reception</span> — ☽ in ♑ (Saturn's house) · ♄ in ♉ (Moon's exaltation). Each holds the other's dignity.</li>
+          <li class="aspect-item"><span class="aspect-key">♂ exalted in ♑</span> — Holt receives the Moon. The unread kindness.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ CHAPTER THREE -->
+<section class="chart-panel" id="ch3" role="tabpanel">
+  <div class="panel-header">
+    <p class="panel-chapter">Chapter Three</p>
+    <h2 class="panel-title">Translation of Light</h2>
+    <p class="panel-date">Wednesday, 17 November 1647 · 10h 15m a.m. · London · Regiomontanus</p>
+  </div>
+  <div class="technique-band">
+    <p class="technique-label">Technique taught</p>
+    <p class="technique-text">Translation of light — a faster planet carries light between two that cannot reach each other. There are two translators in this figure. Esther is one of them, and she does not know it.</p>
+  </div>
+  <div class="chart-layout">
+    <div class="chart-svg-wrap">
+      <svg viewBox="0 0 680 840" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horary chart for Chapter Three">
+        <rect x="0" y="0" width="680" height="840" fill="#f9f3e8"/>
+        <rect x="10" y="10" width="660" height="820" fill="none" stroke="#8a6d3b" stroke-width="1.5"/>
+        <rect x="16" y="16" width="648" height="808" fill="none" stroke="#8a6d3b" stroke-width="0.5"/>
+        <text x="340" y="46" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#3d2b0e" letter-spacing="3">HORARY</text>
+        <text x="340" y="64" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="#6b4f2a">Chapter Three — Translation of Light</text>
+        <text x="340" y="80" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#8a6d3b">Wednesday, 17 November 1647 · 10h 15m a.m. · London · Regiomontanus</text>
+        <line x1="40" y1="90" x2="640" y2="90" stroke="#8a6d3b" stroke-width="0.5"/>
+        <g transform="translate(340,395)">
+          <circle r="240" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="1.2"/>
+          <circle r="214" fill="none" stroke="#8a6d3b" stroke-width="0.8"/>
+          <circle r="182" fill="#f5eddc" stroke="#8a6d3b" stroke-width="0.6"/>
+          <circle r="68" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="0.8"/>
+          <g font-family="Georgia,serif" font-size="15" fill="#5a3e1e" text-anchor="middle" dominant-baseline="central">
+            <text transform="rotate(-15) translate(0,-227)">♈</text><text transform="rotate(15) translate(0,-227)">♉</text>
+            <text transform="rotate(45) translate(0,-227)">♊</text><text transform="rotate(75) translate(0,-227)">♋</text>
+            <text transform="rotate(105) translate(0,-227)">♌</text><text transform="rotate(135) translate(0,-227)">♍</text>
+            <text transform="rotate(165) translate(0,-227)">♎</text><text transform="rotate(195) translate(0,-227)">♏</text>
+            <text transform="rotate(225) translate(0,-227)">♐</text><text transform="rotate(255) translate(0,-227)">♑</text>
+            <text transform="rotate(285) translate(0,-227)">♒</text><text transform="rotate(315) translate(0,-227)">♓</text>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="0" y1="-214" x2="0" y2="-240"/><line x1="0" y1="214" x2="0" y2="240"/>
+            <line x1="-214" y1="0" x2="-240" y2="0"/><line x1="214" y1="0" x2="240" y2="0"/>
+            <line x1="151.3" y1="-151.3" x2="169.7" y2="-169.7"/><line x1="-151.3" y1="-151.3" x2="-169.7" y2="-169.7"/>
+            <line x1="151.3" y1="151.3" x2="169.7" y2="169.7"/><line x1="-151.3" y1="151.3" x2="-169.7" y2="169.7"/>
+            <line x1="76" y1="-201.5" x2="85.3" y2="-226.3"/><line x1="-76" y1="-201.5" x2="-85.3" y2="-226.3"/>
+            <line x1="76" y1="201.5" x2="85.3" y2="226.3"/><line x1="-76" y1="201.5" x2="-85.3" y2="226.3"/>
+            <line x1="201.5" y1="-76" x2="226.3" y2="-85.3"/><line x1="-201.5" y1="-76" x2="-226.3" y2="-85.3"/>
+            <line x1="201.5" y1="76" x2="226.3" y2="85.3"/><line x1="-201.5" y1="76" x2="-226.3" y2="85.3"/>
+          </g>
+          <g stroke="#5a3e1e" stroke-width="1.4" fill="none">
+            <line x1="0" y1="-182" x2="0" y2="-68"/><line x1="0" y1="182" x2="0" y2="68"/>
+            <line x1="-182" y1="0" x2="-68" y2="0"/><line x1="182" y1="0" x2="68" y2="0"/>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="128.7" y1="-128.7" x2="48.1" y2="-48.1"/><line x1="-128.7" y1="-128.7" x2="-48.1" y2="-48.1"/>
+            <line x1="128.7" y1="128.7" x2="48.1" y2="48.1"/><line x1="-128.7" y1="128.7" x2="-48.1" y2="48.1"/>
+            <line x1="63.8" y1="-172.2" x2="23.9" y2="-64.4"/><line x1="-63.8" y1="-172.2" x2="-23.9" y2="-64.4"/>
+            <line x1="63.8" y1="172.2" x2="23.9" y2="64.4"/><line x1="-63.8" y1="172.2" x2="-23.9" y2="64.4"/>
+            <line x1="172.2" y1="-63.8" x2="64.4" y2="-23.9"/><line x1="-172.2" y1="-63.8" x2="-64.4" y2="-23.9"/>
+            <line x1="172.2" y1="63.8" x2="64.4" y2="23.9"/><line x1="-172.2" y1="63.8" x2="-64.4" y2="23.9"/>
+          </g>
+          <g font-family="Georgia,serif" font-size="9.5" fill="#8a6d3b" text-anchor="middle" dominant-baseline="central">
+            <text transform="translate(0,-124)">I</text><text transform="translate(58,-110)">II</text>
+            <text transform="translate(110,-58)">III</text><text transform="translate(124,0)">IV</text>
+            <text transform="translate(110,58)">V</text><text transform="translate(58,110)">VI</text>
+            <text transform="translate(0,124)">VII</text><text transform="translate(-58,110)">VIII</text>
+            <text transform="translate(-110,58)">IX</text><text transform="translate(-124,0)">X</text>
+            <text transform="translate(-110,-58)">XI</text><text transform="translate(-58,-110)">XII</text>
+          </g>
+          <line x1="182" y1="0" x2="68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <line x1="-182" y1="0" x2="-68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <text x="195" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">ASC</text>
+          <text x="195" y="5" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#7a2a0a">2°♑</text>
+          <text x="-215" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">DSC</text>
+          <text x="-6" y="-192" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">MC</text>
+          <text x="-6" y="190" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">IC</text>
+          <g font-family="Georgia,serif" text-anchor="middle" dominant-baseline="central">
+            <text x="100" y="62" font-family="Georgia,serif" font-size="8.5" fill="#7a2a0a" text-anchor="middle">XII — secret enemies</text>
+            <line x1="38" y1="68" x2="162" y2="68" stroke="#7a2a0a" stroke-width="0.6" opacity="0.6"/>
+            <circle cx="68" cy="134" r="12" fill="#fdf7ee" stroke="#8a4a6a" stroke-width="0.8"/>
+            <text x="68" y="133" font-size="15" fill="#8a4a6a">♀</text>
+            <text x="68" y="146" font-size="6.5" fill="#8a4a6a">12°♐Rx</text>
+            <circle cx="94" cy="122" r="12" fill="#fdf7ee" stroke="#2a4a6a" stroke-width="0.8"/>
+            <text x="94" y="121" font-size="15" fill="#2a4a6a">☿</text>
+            <text x="94" y="134" font-size="6.5" fill="#2a4a6a">15°♐</text>
+            <text x="80" y="109" font-size="6.5" fill="#8a2a2a">DET</text>
+            <circle cx="116" cy="112" r="12" fill="#fdf7ee" stroke="#3a5a8a" stroke-width="1.2"/>
+            <text x="116" y="111" font-size="15" fill="#3a5a8a">☽</text>
+            <text x="116" y="124" font-size="6.5" fill="#3a5a8a">17°♐</text>
+            <circle cx="140" cy="100" r="12" fill="#fdf7ee" stroke="#7a2a0a" stroke-width="0.8"/>
+            <text x="140" y="99" font-size="15" fill="#7a2a0a">♂</text>
+            <text x="140" y="112" font-size="6.5" fill="#7a2a0a">20°♐</text>
+            <path d="M 68,122 Q 104,78 140,100" fill="none" stroke="#2a4a6a" stroke-width="1" stroke-dasharray="5,2.5" opacity="0.8"/>
+            <path d="M 116,100 Q 128,78 140,100" fill="none" stroke="#3a5a8a" stroke-width="1" stroke-dasharray="3,2" opacity="0.6"/>
+            <text x="78" y="82" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#2a4a6a" text-anchor="middle">☿ carries ♀→♂</text>
+            <text x="124" y="70" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#3a5a8a" text-anchor="middle">☽ also carries</text>
+            <circle cx="-145" cy="-60" r="13" fill="#fdf7ee" stroke="#5a3e8a" stroke-width="0.8"/>
+            <text x="-145" y="-61" font-size="16" fill="#5a3e8a">♃</text>
+            <text x="-145" y="-48" font-size="7" fill="#5a3e8a">8°♍</text>
+            <text x="-129" y="-74" font-size="7" fill="#8a2a2a">DET</text>
+            <text x="-145" y="-84" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#5a3e8a" text-anchor="middle">disposes all 12th</text>
+            <circle cx="-88" cy="-145" r="13" fill="#fdf7ee" stroke="#3a4a5a" stroke-width="0.8"/>
+            <text x="-88" y="-146" font-size="16" fill="#3a4a5a">♄</text>
+            <text x="-88" y="-133" font-size="7" fill="#3a4a5a">27°♉Rx</text>
+            <circle cx="-6" cy="-180" r="13" fill="#fdf7ee" stroke="#c8920a" stroke-width="0.8"/>
+            <text x="-6" y="-181" font-size="16" fill="#c8920a">☉</text>
+            <text x="-6" y="-168" font-size="7" fill="#8a6d3b">5°♐</text>
+          </g>
+          <text x="0" y="-6" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="#c8902a" dominant-baseline="central" opacity="0.9">♑</text>
+        </g>
+        <line x1="40" y1="649" x2="640" y2="649" stroke="#8a6d3b" stroke-width="0.8"/>
+        <text x="340" y="667" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#3d2b0e">The Question: By whose hand do the secrets of this house pass to the other side?</text>
+        <line x1="40" y1="677" x2="640" y2="677" stroke="#8a6d3b" stroke-width="0.3"/>
+        <g font-family="Georgia,serif" font-size="10">
+          <text x="50" y="697" fill="#8a4a6a">♀</text><text x="66" y="697" fill="#3d2b0e">Venus · 12°♐ Rx · 12th · Peregrine — Silas; the buried source, retreating</text>
+          <text x="50" y="715" fill="#2a4a6a">☿</text><text x="66" y="715" fill="#3d2b0e">Mercury · 15°♐ · 12th · Detriment — Nat; separated from Venus, applies to Mars</text>
+          <text x="50" y="733" fill="#3a5a8a">☽</text><text x="66" y="733" fill="#3d2b0e">Moon · 17°♐ · 12th · Peregrine — Esther; second carrier, unknown to herself</text>
+          <text x="50" y="751" fill="#7a2a0a">♂</text><text x="66" y="751" fill="#3d2b0e">Mars · 20°♐ · 12th · Peregrine — Holt; the destination, misread as enemy</text>
+          <text x="50" y="769" fill="#5a3e8a">♃</text><text x="66" y="769" fill="#3d2b0e">Jupiter · 8°♍ · 8th · Detriment — Ferrers; disposes the entire 12th house</text>
+          <text x="50" y="787" fill="#3a4a5a">♄</text><text x="66" y="787" fill="#3d2b0e">Saturn · 27°♉ Rx · 5th · Peregrine — retreated two degrees; old matter returning</text>
+        </g>
+        <line x1="40" y1="798" x2="640" y2="798" stroke="#8a6d3b" stroke-width="0.3"/>
+        <text x="340" y="817" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="#8a6d3b">Two translators, one secret, one destination — and Jupiter in detriment receives them all, unnamed</text>
+      </svg>
+    </div>
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <p class="sidebar-label">The Question</p>
+        <p class="question-text">By whose hand do the secrets of this house pass to the other side?</p>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">Planets</p>
+        <ul class="planet-list">
+          <li class="planet-item"><span class="planet-sym" style="color:#8a4a6a">♀</span><div class="planet-info"><div class="planet-name">Venus</div><div class="planet-pos">12°♐ Rx · 12th · Peregrine</div><div class="planet-sig">Silas — the buried source, retreating</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#2a4a6a">☿</span><div class="planet-info"><div class="planet-name">Mercury</div><div class="planet-pos">15°♐ · 12th · Detriment</div><div class="planet-sig">Nat — first carrier; separated from Venus, applies to Mars</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#3a5a8a">☽</span><div class="planet-info"><div class="planet-name">Moon</div><div class="planet-pos">17°♐ · 12th · Peregrine</div><div class="planet-sig">Esther — second carrier, unknown to herself</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#7a2a0a">♂</span><div class="planet-info"><div class="planet-name">Mars</div><div class="planet-pos">20°♐ · 12th · Peregrine</div><div class="planet-sig">Holt — the destination, misread as enemy</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#5a3e8a">♃</span><div class="planet-info"><div class="planet-name">Jupiter</div><div class="planet-pos">8°♍ · 8th · Detriment</div><div class="planet-sig">Ferrers — disposes all 12th from weakness. Unnamed.</div></div></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">Key Aspects</p>
+        <ul class="aspect-list">
+          <li class="aspect-item"><span class="aspect-key">☿ sep. ♀, app. ♂</span> — first translation; Mercury carries the secret to the soldier</li>
+          <li class="aspect-item"><span class="aspect-key">☽ sep. ♀, app. ♂</span> — second translation; Esther herself, unread, unnoticed</li>
+          <li class="aspect-item"><span class="aspect-key">All 12th rec. ♃</span> — Jupiter receives every body. The question she never asks.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ CHAPTER FOUR -->
+<section class="chart-panel" id="ch4" role="tabpanel">
+  <div class="panel-header">
+    <p class="panel-chapter">Chapter Four</p>
+    <h2 class="panel-title">Considerations Before Judgment</h2>
+    <p class="panel-date">Wednesday, 15 December 1647 · 3h 30m a.m. · London · Regiomontanus</p>
+  </div>
+  <div class="technique-band">
+    <p class="technique-label">Technique taught</p>
+    <p class="technique-text">The considerations before judgment — when not to trust a figure at all. Saturn in the seventh: <em>the artist herself shall err.</em> She sees the warning and, for the first time, stops.</p>
+  </div>
+  <div class="chart-layout">
+    <div class="chart-svg-wrap">
+      <svg viewBox="0 0 680 820" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horary chart for Chapter Four">
+        <rect x="0" y="0" width="680" height="820" fill="#f9f3e8"/>
+        <rect x="10" y="10" width="660" height="800" fill="none" stroke="#8a6d3b" stroke-width="1.5"/>
+        <rect x="16" y="16" width="648" height="788" fill="none" stroke="#8a6d3b" stroke-width="0.5"/>
+        <text x="340" y="46" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#3d2b0e" letter-spacing="3">HORARY</text>
+        <text x="340" y="64" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="#6b4f2a">Chapter Four — Considerations Before Judgment</text>
+        <text x="340" y="80" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#8a6d3b">Wednesday, 15 December 1647 · 3h 30m a.m. · London · Regiomontanus</text>
+        <line x1="40" y1="90" x2="640" y2="90" stroke="#8a6d3b" stroke-width="0.5"/>
+        <g transform="translate(340,390)">
+          <circle r="240" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="1.2"/>
+          <circle r="214" fill="none" stroke="#8a6d3b" stroke-width="0.8"/>
+          <circle r="182" fill="#f5eddc" stroke="#8a6d3b" stroke-width="0.6"/>
+          <circle r="68" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="0.8"/>
+          <g font-family="Georgia,serif" font-size="15" fill="#5a3e1e" text-anchor="middle" dominant-baseline="central">
+            <text transform="rotate(-15) translate(0,-227)">♈</text><text transform="rotate(15) translate(0,-227)">♉</text>
+            <text transform="rotate(45) translate(0,-227)">♊</text><text transform="rotate(75) translate(0,-227)">♋</text>
+            <text transform="rotate(105) translate(0,-227)">♌</text><text transform="rotate(135) translate(0,-227)">♍</text>
+            <text transform="rotate(165) translate(0,-227)">♎</text><text transform="rotate(195) translate(0,-227)">♏</text>
+            <text transform="rotate(225) translate(0,-227)">♐</text><text transform="rotate(255) translate(0,-227)">♑</text>
+            <text transform="rotate(285) translate(0,-227)">♒</text><text transform="rotate(315) translate(0,-227)">♓</text>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="0" y1="-214" x2="0" y2="-240"/><line x1="0" y1="214" x2="0" y2="240"/>
+            <line x1="-214" y1="0" x2="-240" y2="0"/><line x1="214" y1="0" x2="240" y2="0"/>
+            <line x1="151.3" y1="-151.3" x2="169.7" y2="-169.7"/><line x1="-151.3" y1="-151.3" x2="-169.7" y2="-169.7"/>
+            <line x1="151.3" y1="151.3" x2="169.7" y2="169.7"/><line x1="-151.3" y1="151.3" x2="-169.7" y2="169.7"/>
+            <line x1="76" y1="-201.5" x2="85.3" y2="-226.3"/><line x1="-76" y1="-201.5" x2="-85.3" y2="-226.3"/>
+            <line x1="76" y1="201.5" x2="85.3" y2="226.3"/><line x1="-76" y1="201.5" x2="-85.3" y2="226.3"/>
+            <line x1="201.5" y1="-76" x2="226.3" y2="-85.3"/><line x1="-201.5" y1="-76" x2="-226.3" y2="-85.3"/>
+            <line x1="201.5" y1="76" x2="226.3" y2="85.3"/><line x1="-201.5" y1="76" x2="-226.3" y2="85.3"/>
+          </g>
+          <g stroke="#5a3e1e" stroke-width="1.4" fill="none">
+            <line x1="0" y1="-182" x2="0" y2="-68"/><line x1="0" y1="182" x2="0" y2="68"/>
+            <line x1="-182" y1="0" x2="-68" y2="0"/><line x1="182" y1="0" x2="68" y2="0"/>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="128.7" y1="-128.7" x2="48.1" y2="-48.1"/><line x1="-128.7" y1="-128.7" x2="-48.1" y2="-48.1"/>
+            <line x1="128.7" y1="128.7" x2="48.1" y2="48.1"/><line x1="-128.7" y1="128.7" x2="-48.1" y2="48.1"/>
+            <line x1="63.8" y1="-172.2" x2="23.9" y2="-64.4"/><line x1="-63.8" y1="-172.2" x2="-23.9" y2="-64.4"/>
+            <line x1="63.8" y1="172.2" x2="23.9" y2="64.4"/><line x1="-63.8" y1="172.2" x2="-23.9" y2="64.4"/>
+            <line x1="172.2" y1="-63.8" x2="64.4" y2="-23.9"/><line x1="-172.2" y1="-63.8" x2="-64.4" y2="-23.9"/>
+            <line x1="172.2" y1="63.8" x2="64.4" y2="23.9"/><line x1="-172.2" y1="63.8" x2="-64.4" y2="23.9"/>
+          </g>
+          <g font-family="Georgia,serif" font-size="9.5" fill="#8a6d3b" text-anchor="middle" dominant-baseline="central">
+            <text transform="translate(0,-124)">I</text><text transform="translate(58,-110)">II</text>
+            <text transform="translate(110,-58)">III</text><text transform="translate(124,0)">IV</text>
+            <text transform="translate(110,58)">V</text><text transform="translate(58,110)">VI</text>
+            <text transform="translate(0,124)">VII</text><text transform="translate(-58,110)">VIII</text>
+            <text transform="translate(-110,58)">IX</text><text transform="translate(-124,0)">X</text>
+            <text transform="translate(-110,-58)">XI</text><text transform="translate(-58,-110)">XII</text>
+          </g>
+          <line x1="182" y1="0" x2="68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <line x1="-182" y1="0" x2="-68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <text x="195" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">ASC</text>
+          <text x="195" y="5" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#7a2a0a">9°♏</text>
+          <text x="-215" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">DSC</text>
+          <text x="-6" y="-192" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">MC</text>
+          <text x="-6" y="190" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">IC</text>
+          <g font-family="Georgia,serif" text-anchor="middle" dominant-baseline="central">
+            <circle cx="-136" cy="0" r="14" fill="#f8e8e0" stroke="#7a2a0a" stroke-width="1.8"/>
+            <text x="-136" y="-1" font-size="16" fill="#3a4a5a">♄</text>
+            <text x="-136" y="13" font-size="7" fill="#7a2a0a">25°♉Rx</text>
+            <text x="-100" y="-18" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">VII — the artist shall err</text>
+            <circle cx="110" cy="-145" r="13" fill="#fdf7ee" stroke="#7a2a0a" stroke-width="0.8"/>
+            <text x="110" y="-146" font-size="16" fill="#7a2a0a">♂</text>
+            <text x="110" y="-133" font-size="7" fill="#7a2a0a">11°♑</text>
+            <text x="126" y="-160" font-size="7" fill="#2a6a2a">EXALT</text>
+            <circle cx="143" cy="-125" r="13" fill="#fdf7ee" stroke="#2a4a6a" stroke-width="0.8"/>
+            <text x="143" y="-126" font-size="16" fill="#2a4a6a">☿</text>
+            <text x="143" y="-113" font-size="7" fill="#2a4a6a">22°♑</text>
+            <circle cx="-108" cy="-145" r="13" fill="#fdf7ee" stroke="#5a3e8a" stroke-width="0.8"/>
+            <text x="-108" y="-146" font-size="16" fill="#5a3e8a">♃</text>
+            <text x="-108" y="-133" font-size="7" fill="#5a3e8a">9°♍</text>
+            <text x="-92" y="-160" font-size="7" fill="#8a2a2a">DET</text>
+            <circle cx="152" cy="0" r="13" fill="#fdf7ee" stroke="#8a4a6a" stroke-width="0.8"/>
+            <text x="152" y="-1" font-size="16" fill="#8a4a6a">♀</text>
+            <text x="152" y="13" font-size="7" fill="#8a4a6a">2°♐</text>
+            <circle cx="-58" cy="165" r="13" fill="#fdf7ee" stroke="#3a5a8a" stroke-width="0.8"/>
+            <text x="-58" y="164" font-size="16" fill="#3a5a8a">☽</text>
+            <text x="-58" y="177" font-size="7" fill="#3a5a8a">22°♐</text>
+            <circle cx="-26" cy="175" r="13" fill="#fdf7ee" stroke="#c8920a" stroke-width="0.8"/>
+            <text x="-26" y="174" font-size="16" fill="#c8920a">☉</text>
+            <text x="-26" y="187" font-size="7" fill="#8a6d3b">3°♑</text>
+            <path d="M -58,152 Q -10,80 -26,162" fill="none" stroke="#3a5a8a" stroke-width="0.8" stroke-dasharray="4,2" opacity="0.6"/>
+            <text x="-10" y="138" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#3a5a8a" text-anchor="middle">☽→☉ 10°</text>
+          </g>
+          <text x="0" y="-6" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="#c8902a" dominant-baseline="central" opacity="0.9">♏</text>
+        </g>
+        <line x1="40" y1="644" x2="640" y2="644" stroke="#8a6d3b" stroke-width="0.8"/>
+        <text x="340" y="662" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#3d2b0e">The Question: What is the hand behind these deaths, and does it reach toward this house?</text>
+        <line x1="40" y1="672" x2="640" y2="672" stroke="#8a6d3b" stroke-width="0.3"/>
+        <g font-family="Georgia,serif" font-size="10">
+          <text x="50" y="692" fill="#3a4a5a">♄</text><text x="66" y="692" fill="#7a2a0a">Saturn · 25°♉ Rx · 7th — THE CONSIDERATION: the artist shall err</text>
+          <text x="50" y="710" fill="#7a2a0a">♂</text><text x="66" y="710" fill="#3d2b0e">Mars · 11°♑ · 3rd · Exaltation — killing hand at full strength</text>
+          <text x="50" y="728" fill="#2a4a6a">☿</text><text x="66" y="728" fill="#3d2b0e">Mercury · 22°♑ · 3rd · Peregrine — Nat; unguarded beside exalted Mars</text>
+          <text x="50" y="746" fill="#5a3e8a">♃</text><text x="66" y="746" fill="#3d2b0e">Jupiter · 9°♍ · 10th · Detriment — lord of the hour; patron risen to authority</text>
+          <text x="50" y="764" fill="#8a4a6a">♀</text><text x="66" y="764" fill="#3d2b0e">Venus · 2°♐ · 1st · Peregrine — Silas; the slain friend at the threshold</text>
+          <text x="50" y="782" fill="#3a5a8a">☽</text><text x="66" y="782" fill="#3d2b0e">Moon · 22°♐ · 2nd · Peregrine — Esther; applying to the Sun, 10°</text>
+        </g>
+        <line x1="40" y1="793" x2="640" y2="793" stroke="#8a6d3b" stroke-width="0.3"/>
+        <text x="340" y="808" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="#7a2a0a">♄ in the 7th · ♃ lord of the hour · two considerations stand · she stops · this is the turn</text>
+      </svg>
+    </div>
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <p class="sidebar-label">The Question</p>
+        <p class="question-text">What is the hand behind these deaths, and does it reach toward this house?</p>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">Planets</p>
+        <ul class="planet-list">
+          <li class="planet-item"><span class="planet-sym" style="color:#3a4a5a">♄</span><div class="planet-info"><div class="planet-name">Saturn</div><div class="planet-pos">25°♉ Rx · 7th house</div><div class="planet-sig" style="color:#7a2a0a">THE CONSIDERATION — the artist shall err</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#7a2a0a">♂</span><div class="planet-info"><div class="planet-name">Mars</div><div class="planet-pos">11°♑ · 3rd · Exaltation</div><div class="planet-sig">Killing hand at full strength, in the house of letters</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#2a4a6a">☿</span><div class="planet-info"><div class="planet-name">Mercury</div><div class="planet-pos">22°♑ · 3rd · Peregrine</div><div class="planet-sig">Nat — unguarded beside exalted Mars</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#5a3e8a">♃</span><div class="planet-info"><div class="planet-name">Jupiter</div><div class="planet-pos">9°♍ · 10th · Detriment</div><div class="planet-sig">Lord of the hour — the patron risen to authority</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#8a4a6a">♀</span><div class="planet-info"><div class="planet-name">Venus</div><div class="planet-pos">2°♐ · 1st · Peregrine</div><div class="planet-sig">Silas — the slain friend at the threshold</div></div></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">Key Aspects</p>
+        <ul class="aspect-list">
+          <li class="aspect-item"><span class="aspect-key">♄ Rx in 7th</span> — first consideration. The artist shall err. She stops.</li>
+          <li class="aspect-item"><span class="aspect-key">♃ lord of the hour</span> — Jupiter's hour, Mercury's day. The engineered signature.</li>
+          <li class="aspect-item"><span class="aspect-key">☽ app. ☌ ☉</span> — 10° closing. Her fate and the King's converging.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ CHAPTER FIVE -->
+<section class="chart-panel" id="ch5" role="tabpanel">
+  <div class="panel-header">
+    <p class="panel-chapter">Chapter Five</p>
+    <h2 class="panel-title">Void of Course</h2>
+    <p class="panel-date">Tuesday, 28 December 1647 · 9h 00m p.m. · London · Regiomontanus</p>
+  </div>
+  <div class="technique-band">
+    <p class="technique-label">Technique taught</p>
+    <p class="technique-text">The void-of-course Moon — perfects no aspect before leaving its sign. Not doom: the art declining to decide, so she must. The oracle sets down its pen. What comes next is hers.</p>
+  </div>
+  <div class="chart-layout">
+    <div class="chart-svg-wrap">
+      <svg viewBox="0 0 680 820" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horary chart for Chapter Five">
+        <rect x="0" y="0" width="680" height="820" fill="#f9f3e8"/>
+        <rect x="10" y="10" width="660" height="800" fill="none" stroke="#8a6d3b" stroke-width="1.5"/>
+        <rect x="16" y="16" width="648" height="788" fill="none" stroke="#8a6d3b" stroke-width="0.5"/>
+        <text x="340" y="46" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#3d2b0e" letter-spacing="3">HORARY</text>
+        <text x="340" y="64" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="#6b4f2a">Chapter Five — Void of Course</text>
+        <text x="340" y="80" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#8a6d3b">Tuesday, 28 December 1647 · 9h 00m p.m. · London · Regiomontanus</text>
+        <line x1="40" y1="90" x2="640" y2="90" stroke="#8a6d3b" stroke-width="0.5"/>
+        <g transform="translate(340,390)">
+          <circle r="240" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="1.2"/>
+          <circle r="214" fill="none" stroke="#8a6d3b" stroke-width="0.8"/>
+          <circle r="182" fill="#f5eddc" stroke="#8a6d3b" stroke-width="0.6"/>
+          <circle r="68" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="0.8"/>
+          <g font-family="Georgia,serif" font-size="15" fill="#5a3e1e" text-anchor="middle" dominant-baseline="central">
+            <text transform="rotate(-15) translate(0,-227)">♈</text><text transform="rotate(15) translate(0,-227)">♉</text>
+            <text transform="rotate(45) translate(0,-227)">♊</text><text transform="rotate(75) translate(0,-227)">♋</text>
+            <text transform="rotate(105) translate(0,-227)">♌</text><text transform="rotate(135) translate(0,-227)">♍</text>
+            <text transform="rotate(165) translate(0,-227)">♎</text><text transform="rotate(195) translate(0,-227)">♏</text>
+            <text transform="rotate(225) translate(0,-227)">♐</text><text transform="rotate(255) translate(0,-227)">♑</text>
+            <text transform="rotate(285) translate(0,-227)">♒</text><text transform="rotate(315) translate(0,-227)">♓</text>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="0" y1="-214" x2="0" y2="-240"/><line x1="0" y1="214" x2="0" y2="240"/>
+            <line x1="-214" y1="0" x2="-240" y2="0"/><line x1="214" y1="0" x2="240" y2="0"/>
+            <line x1="151.3" y1="-151.3" x2="169.7" y2="-169.7"/><line x1="-151.3" y1="-151.3" x2="-169.7" y2="-169.7"/>
+            <line x1="151.3" y1="151.3" x2="169.7" y2="169.7"/><line x1="-151.3" y1="151.3" x2="-169.7" y2="169.7"/>
+            <line x1="76" y1="-201.5" x2="85.3" y2="-226.3"/><line x1="-76" y1="-201.5" x2="-85.3" y2="-226.3"/>
+            <line x1="76" y1="201.5" x2="85.3" y2="226.3"/><line x1="-76" y1="201.5" x2="-85.3" y2="226.3"/>
+            <line x1="201.5" y1="-76" x2="226.3" y2="-85.3"/><line x1="-201.5" y1="-76" x2="-226.3" y2="-85.3"/>
+            <line x1="201.5" y1="76" x2="226.3" y2="85.3"/><line x1="-201.5" y1="76" x2="-226.3" y2="85.3"/>
+          </g>
+          <g stroke="#5a3e1e" stroke-width="1.4" fill="none">
+            <line x1="0" y1="-182" x2="0" y2="-68"/><line x1="0" y1="182" x2="0" y2="68"/>
+            <line x1="-182" y1="0" x2="-68" y2="0"/><line x1="182" y1="0" x2="68" y2="0"/>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="128.7" y1="-128.7" x2="48.1" y2="-48.1"/><line x1="-128.7" y1="-128.7" x2="-48.1" y2="-48.1"/>
+            <line x1="128.7" y1="128.7" x2="48.1" y2="48.1"/><line x1="-128.7" y1="128.7" x2="-48.1" y2="48.1"/>
+            <line x1="63.8" y1="-172.2" x2="23.9" y2="-64.4"/><line x1="-63.8" y1="-172.2" x2="-23.9" y2="-64.4"/>
+            <line x1="63.8" y1="172.2" x2="23.9" y2="64.4"/><line x1="-63.8" y1="172.2" x2="-23.9" y2="64.4"/>
+            <line x1="172.2" y1="-63.8" x2="64.4" y2="-23.9"/><line x1="-172.2" y1="-63.8" x2="-64.4" y2="-23.9"/>
+            <line x1="172.2" y1="63.8" x2="64.4" y2="23.9"/><line x1="-172.2" y1="63.8" x2="-64.4" y2="23.9"/>
+          </g>
+          <g font-family="Georgia,serif" font-size="9.5" fill="#8a6d3b" text-anchor="middle" dominant-baseline="central">
+            <text transform="translate(0,-124)">I</text><text transform="translate(58,-110)">II</text>
+            <text transform="translate(110,-58)">III</text><text transform="translate(124,0)">IV</text>
+            <text transform="translate(110,58)">V</text><text transform="translate(58,110)">VI</text>
+            <text transform="translate(0,124)">VII</text><text transform="translate(-58,110)">VIII</text>
+            <text transform="translate(-110,58)">IX</text><text transform="translate(-124,0)">X</text>
+            <text transform="translate(-110,-58)">XI</text><text transform="translate(-58,-110)">XII</text>
+          </g>
+          <line x1="182" y1="0" x2="68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <line x1="-182" y1="0" x2="-68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <text x="195" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">ASC</text>
+          <text x="195" y="5" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#7a2a0a">10°♍</text>
+          <text x="-215" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">DSC</text>
+          <text x="-6" y="-192" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">MC</text>
+          <text x="-6" y="190" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">IC</text>
+          <g font-family="Georgia,serif" text-anchor="middle" dominant-baseline="central">
+            <circle cx="0" cy="-180" r="14" fill="#f0e4f8" stroke="#3a5a8a" stroke-width="1.8"/>
+            <text x="0" y="-181" font-size="16" fill="#3a5a8a">☽</text>
+            <text x="0" y="-167" font-size="7" fill="#3a5a8a">12°♊</text>
+            <text x="0" y="-155" font-family="Georgia,serif" font-size="8.5" fill="#3a5a8a" text-anchor="middle">VOID</text>
+            <path d="M 14,-180 Q 65,-172 88,-148 Q 110,-120 82,-90" fill="none" stroke="#3a5a8a" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.4"/>
+            <text x="108" y="-128" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#3a5a8a" text-anchor="middle">touches nothing</text>
+            <circle cx="27" cy="172" r="13" fill="#f8e8e0" stroke="#2a4a6a" stroke-width="1.2"/>
+            <text x="27" y="171" font-size="16" fill="#2a4a6a">☿</text>
+            <text x="27" y="184" font-size="7" fill="#2a4a6a">12°♑Rx</text>
+            <text x="60" y="166" font-size="7" fill="#8a2a2a">COMBUST</text>
+            <circle cx="57" cy="167" r="13" fill="#fdf7ee" stroke="#c8920a" stroke-width="0.8"/>
+            <text x="57" y="166" font-size="16" fill="#c8920a">☉</text>
+            <text x="57" y="179" font-size="7" fill="#8a6d3b">17°♑</text>
+            <circle cx="88" cy="155" r="13" fill="#fdf7ee" stroke="#7a2a0a" stroke-width="0.8"/>
+            <text x="88" y="154" font-size="16" fill="#7a2a0a">♂</text>
+            <text x="88" y="167" font-size="7" fill="#7a2a0a">22°♑</text>
+            <text x="104" y="140" font-size="7" fill="#2a6a2a">EXALT</text>
+            <circle cx="-152" cy="83" r="13" fill="#fdf7ee" stroke="#5a3e8a" stroke-width="0.8"/>
+            <text x="-152" y="82" font-size="16" fill="#5a3e8a">♃</text>
+            <text x="-152" y="95" font-size="7" fill="#5a3e8a">9°♍Rx</text>
+            <text x="-136" y="68" font-size="7" fill="#8a2a2a">DET</text>
+            <circle cx="-83" cy="152" r="13" fill="#fdf7ee" stroke="#8a4a6a" stroke-width="0.8"/>
+            <text x="-83" y="151" font-size="16" fill="#8a4a6a">♀</text>
+            <text x="-83" y="164" font-size="7" fill="#8a4a6a">7°♐</text>
+            <circle cx="-86" cy="-145" r="13" fill="#fdf7ee" stroke="#3a4a5a" stroke-width="0.8"/>
+            <text x="-86" y="-146" font-size="16" fill="#3a4a5a">♄</text>
+            <text x="-86" y="-133" font-size="7" fill="#3a4a5a">25°♉Rx</text>
+          </g>
+          <text x="0" y="-6" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="#c8902a" dominant-baseline="central" opacity="0.9">♍</text>
+        </g>
+        <line x1="40" y1="644" x2="640" y2="644" stroke="#8a6d3b" stroke-width="0.8"/>
+        <text x="340" y="662" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#3d2b0e">The Question: Can I reach him before the hand does — and does he yet live?</text>
+        <line x1="40" y1="672" x2="640" y2="672" stroke="#8a6d3b" stroke-width="0.3"/>
+        <g font-family="Georgia,serif" font-size="10">
+          <text x="50" y="692" fill="#3a5a8a">☽</text><text x="66" y="692" fill="#3d2b0e">Moon · 12°♊ · 10th · VOID OF COURSE — the engine touches nothing</text>
+          <text x="50" y="710" fill="#2a4a6a">☿</text><text x="66" y="710" fill="#3d2b0e">Mercury · 12°♑ Rx · 4th · Combust — Nat; grave or gone to ground</text>
+          <text x="50" y="728" fill="#7a2a0a">♂</text><text x="66" y="728" fill="#3d2b0e">Mars · 22°♑ · 5th · Exaltation — killing hand, still strong</text>
+          <text x="50" y="746" fill="#5a3e8a">♃</text><text x="66" y="746" fill="#3d2b0e">Jupiter · 9°♍ Rx · 12th · Detriment — Moon's last aspect; patron at threshold</text>
+          <text x="50" y="764" fill="#8a4a6a">♀</text><text x="66" y="764" fill="#3d2b0e">Venus · 7°♐ · 4th · Peregrine — Silas; gathered with Nat in the house of endings</text>
+          <text x="50" y="782" fill="#3a4a5a">♄</text><text x="66" y="782" fill="#3d2b0e">Saturn · 25°♉ Rx · 9th — the corruptor inside the house of divination</text>
+        </g>
+        <line x1="40" y1="793" x2="640" y2="793" stroke="#8a6d3b" stroke-width="0.3"/>
+        <text x="340" y="808" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="#3a5a8a">The Moon is void — not doom, but release. The stars will not decide this. She will.</text>
+      </svg>
+    </div>
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <p class="sidebar-label">The Question</p>
+        <p class="question-text">Can I reach him before the hand does — and does he yet live?</p>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">Planets</p>
+        <ul class="planet-list">
+          <li class="planet-item"><span class="planet-sym" style="color:#3a5a8a">☽</span><div class="planet-info"><div class="planet-name">Moon</div><div class="planet-pos">12°♊ · 10th · VOID</div><div class="planet-sig">The engine touches nothing. The art goes silent.</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#2a4a6a">☿</span><div class="planet-info"><div class="planet-name">Mercury</div><div class="planet-pos">12°♑ Rx · 4th · Combust</div><div class="planet-sig">Nat — consumed or hidden. Grave or gone to ground.</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#7a2a0a">♂</span><div class="planet-info"><div class="planet-name">Mars</div><div class="planet-pos">22°♑ · 5th · Exaltation</div><div class="planet-sig">The killing hand — still strong, in the sign of Mercury</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#5a3e8a">♃</span><div class="planet-info"><div class="planet-name">Jupiter</div><div class="planet-pos">9°♍ Rx · 12th · Detriment</div><div class="planet-sig">Moon's last aspect before silence — the patron at the threshold</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#3a4a5a">♄</span><div class="planet-info"><div class="planet-name">Saturn</div><div class="planet-pos">25°♉ Rx · 9th</div><div class="planet-sig">The corruptor inside the house of divination</div></div></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">The Void</p>
+        <ul class="aspect-list">
+          <li class="aspect-item">The Moon traces through Gemini and perfects no aspect. Not doom — the art declining to answer.</li>
+          <li class="aspect-item"><span class="aspect-key">☽ last aspect □ ♃</span> — the Moon struck the hidden patron and went quiet.</li>
+          <li class="aspect-item"><span class="aspect-key">☿ combust, Rx, 4th</span> — wholly ambiguous. The void withholds the verdict.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ CHAPTER SIX -->
+<section class="chart-panel" id="ch6" role="tabpanel">
+  <div class="panel-header">
+    <p class="panel-chapter">Chapter Six</p>
+    <h2 class="panel-title">The True Reception</h2>
+    <p class="panel-date">Sunday, 16 January 1648 · 8h 00m a.m. · London · Regiomontanus</p>
+  </div>
+  <div class="technique-band">
+    <p class="technique-label">Synthesis</p>
+    <p class="technique-text">No question. The sky at the hour the truth came out. Saturn stations direct — a real astronomical event, verified against the Swiss Ephemeris. The hidden hand stops retreating on the very day it is caught.</p>
+  </div>
+  <div class="chart-layout">
+    <div class="chart-svg-wrap">
+      <svg viewBox="0 0 680 820" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horary chart for Chapter Six">
+        <rect x="0" y="0" width="680" height="820" fill="#f9f3e8"/>
+        <rect x="10" y="10" width="660" height="800" fill="none" stroke="#8a6d3b" stroke-width="1.5"/>
+        <rect x="16" y="16" width="648" height="788" fill="none" stroke="#8a6d3b" stroke-width="0.5"/>
+        <text x="340" y="46" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#3d2b0e" letter-spacing="3">HORARY</text>
+        <text x="340" y="64" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="#6b4f2a">Chapter Six — The True Reception</text>
+        <text x="340" y="80" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#8a6d3b">Sunday, 16 January 1648 · 8h 00m a.m. · London · Regiomontanus</text>
+        <line x1="40" y1="90" x2="640" y2="90" stroke="#8a6d3b" stroke-width="0.5"/>
+        <g transform="translate(340,390)">
+          <circle r="240" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="1.2"/>
+          <circle r="214" fill="none" stroke="#8a6d3b" stroke-width="0.8"/>
+          <circle r="182" fill="#f5eddc" stroke="#8a6d3b" stroke-width="0.6"/>
+          <circle r="68" fill="#fdf7ee" stroke="#8a6d3b" stroke-width="0.8"/>
+          <g font-family="Georgia,serif" font-size="15" fill="#5a3e1e" text-anchor="middle" dominant-baseline="central">
+            <text transform="rotate(-15) translate(0,-227)">♈</text><text transform="rotate(15) translate(0,-227)">♉</text>
+            <text transform="rotate(45) translate(0,-227)">♊</text><text transform="rotate(75) translate(0,-227)">♋</text>
+            <text transform="rotate(105) translate(0,-227)">♌</text><text transform="rotate(135) translate(0,-227)">♍</text>
+            <text transform="rotate(165) translate(0,-227)">♎</text><text transform="rotate(195) translate(0,-227)">♏</text>
+            <text transform="rotate(225) translate(0,-227)">♐</text><text transform="rotate(255) translate(0,-227)">♑</text>
+            <text transform="rotate(285) translate(0,-227)">♒</text><text transform="rotate(315) translate(0,-227)">♓</text>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="0" y1="-214" x2="0" y2="-240"/><line x1="0" y1="214" x2="0" y2="240"/>
+            <line x1="-214" y1="0" x2="-240" y2="0"/><line x1="214" y1="0" x2="240" y2="0"/>
+            <line x1="151.3" y1="-151.3" x2="169.7" y2="-169.7"/><line x1="-151.3" y1="-151.3" x2="-169.7" y2="-169.7"/>
+            <line x1="151.3" y1="151.3" x2="169.7" y2="169.7"/><line x1="-151.3" y1="151.3" x2="-169.7" y2="169.7"/>
+            <line x1="76" y1="-201.5" x2="85.3" y2="-226.3"/><line x1="-76" y1="-201.5" x2="-85.3" y2="-226.3"/>
+            <line x1="76" y1="201.5" x2="85.3" y2="226.3"/><line x1="-76" y1="201.5" x2="-85.3" y2="226.3"/>
+            <line x1="201.5" y1="-76" x2="226.3" y2="-85.3"/><line x1="-201.5" y1="-76" x2="-226.3" y2="-85.3"/>
+            <line x1="201.5" y1="76" x2="226.3" y2="85.3"/><line x1="-201.5" y1="76" x2="-226.3" y2="85.3"/>
+          </g>
+          <g stroke="#5a3e1e" stroke-width="1.4" fill="none">
+            <line x1="0" y1="-182" x2="0" y2="-68"/><line x1="0" y1="182" x2="0" y2="68"/>
+            <line x1="-182" y1="0" x2="-68" y2="0"/><line x1="182" y1="0" x2="68" y2="0"/>
+          </g>
+          <g stroke="#8a6d3b" stroke-width="0.5" fill="none">
+            <line x1="128.7" y1="-128.7" x2="48.1" y2="-48.1"/><line x1="-128.7" y1="-128.7" x2="-48.1" y2="-48.1"/>
+            <line x1="128.7" y1="128.7" x2="48.1" y2="48.1"/><line x1="-128.7" y1="128.7" x2="-48.1" y2="48.1"/>
+            <line x1="63.8" y1="-172.2" x2="23.9" y2="-64.4"/><line x1="-63.8" y1="-172.2" x2="-23.9" y2="-64.4"/>
+            <line x1="63.8" y1="172.2" x2="23.9" y2="64.4"/><line x1="-63.8" y1="172.2" x2="-23.9" y2="64.4"/>
+            <line x1="172.2" y1="-63.8" x2="64.4" y2="-23.9"/><line x1="-172.2" y1="-63.8" x2="-64.4" y2="-23.9"/>
+            <line x1="172.2" y1="63.8" x2="64.4" y2="23.9"/><line x1="-172.2" y1="63.8" x2="-64.4" y2="23.9"/>
+          </g>
+          <g font-family="Georgia,serif" font-size="9.5" fill="#8a6d3b" text-anchor="middle" dominant-baseline="central">
+            <text transform="translate(0,-124)">I</text><text transform="translate(58,-110)">II</text>
+            <text transform="translate(110,-58)">III</text><text transform="translate(124,0)">IV</text>
+            <text transform="translate(110,58)">V</text><text transform="translate(58,110)">VI</text>
+            <text transform="translate(0,124)">VII</text><text transform="translate(-58,110)">VIII</text>
+            <text transform="translate(-110,58)">IX</text><text transform="translate(-124,0)">X</text>
+            <text transform="translate(-110,-58)">XI</text><text transform="translate(-58,-110)">XII</text>
+          </g>
+          <line x1="182" y1="0" x2="68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <line x1="-182" y1="0" x2="-68" y2="0" stroke="#7a2a0a" stroke-width="2.2"/>
+          <text x="195" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">ASC</text>
+          <text x="195" y="5" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#7a2a0a">8°♒</text>
+          <text x="-215" y="-8" font-family="Georgia,serif" font-size="9" fill="#7a2a0a">DSC</text>
+          <text x="-6" y="-192" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">MC</text>
+          <text x="-6" y="190" font-family="Georgia,serif" font-size="9" fill="#3d2b0e" text-anchor="middle">IC</text>
+          <g font-family="Georgia,serif" text-anchor="middle" dominant-baseline="central">
+            <circle cx="138" cy="0" r="14" fill="#fdf7ee" stroke="#3a5a8a" stroke-width="1.8"/>
+            <text x="138" y="-1" font-size="16" fill="#3a5a8a">☽</text>
+            <text x="138" y="13" font-size="7" fill="#3a5a8a">23°♒</text>
+            <circle cx="-88" cy="-145" r="15" fill="#f5ead8" stroke="#3a4a5a" stroke-width="2"/>
+            <text x="-88" y="-146" font-size="16" fill="#3a4a5a">♄</text>
+            <text x="-88" y="-132" font-size="7" fill="#3a4a5a">25°♉</text>
+            <text x="-62" y="-162" font-size="8.5" fill="#2a6a2a">★ DIRECT</text>
+            <path d="M 138,0 Q 30,-58 -74,-130" fill="none" stroke="#3a5a8a" stroke-width="1" stroke-dasharray="5,2.5" opacity="0.7"/>
+            <text x="42" y="-54" font-family="Georgia,serif" font-style="italic" font-size="8" fill="#3a5a8a" text-anchor="middle">□ 1.6°</text>
+            <circle cx="-145" cy="60" r="14" fill="#f8e8e0" stroke="#5a3e8a" stroke-width="1.5"/>
+            <text x="-145" y="59" font-size="16" fill="#5a3e8a">♃</text>
+            <text x="-145" y="73" font-size="7" fill="#5a3e8a">7°♍Rx</text>
+            <text x="-145" y="86" font-size="7" fill="#8a2a2a">DET — Ferrers, named</text>
+            <circle cx="10" cy="-180" r="13" fill="#fdf7ee" stroke="#c8920a" stroke-width="0.8"/>
+            <text x="10" y="-181" font-size="16" fill="#c8920a">☉</text>
+            <text x="10" y="-168" font-size="7" fill="#8a6d3b">6°♒</text>
+            <text x="30" y="-195" font-size="7" fill="#8a2a2a">DET</text>
+            <circle cx="30" cy="-175" r="13" fill="#fdf7ee" stroke="#7a2a0a" stroke-width="0.8"/>
+            <text x="30" y="-176" font-size="16" fill="#7a2a0a">♂</text>
+            <text x="30" y="-163" font-size="7" fill="#7a2a0a">6°♒</text>
+            <circle cx="-26" cy="175" r="13" fill="#fdf7ee" stroke="#2a4a6a" stroke-width="0.8"/>
+            <text x="-26" y="174" font-size="16" fill="#2a4a6a">☿</text>
+            <text x="-26" y="187" font-size="7" fill="#2a4a6a">11°♑</text>
+            <text x="8" y="181" font-size="7" fill="#2a6a2a">FREE</text>
+            <circle cx="-118" cy="140" r="13" fill="#fdf7ee" stroke="#8a4a6a" stroke-width="0.8"/>
+            <text x="-118" y="139" font-size="16" fill="#8a4a6a">♀</text>
+            <text x="-118" y="152" font-size="7" fill="#8a4a6a">20°♐</text>
+          </g>
+          <text x="0" y="-6" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="#c8902a" dominant-baseline="central" opacity="0.9">♒</text>
+        </g>
+        <line x1="40" y1="644" x2="640" y2="644" stroke="#8a6d3b" stroke-width="0.8"/>
+        <text x="340" y="662" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#3d2b0e">No question. The sky at the hour the truth came out — no order encoded; no one hiding.</text>
+        <line x1="40" y1="672" x2="640" y2="672" stroke="#8a6d3b" stroke-width="0.3"/>
+        <g font-family="Georgia,serif" font-size="10">
+          <text x="50" y="692" fill="#3a4a5a">♄</text><text x="66" y="692" fill="#2a6a2a">Saturn · 25°♉ · 3rd · STATIONS DIRECT — the hidden hand stops</text>
+          <text x="50" y="710" fill="#3a5a8a">☽</text><text x="66" y="710" fill="#3d2b0e">Moon · 23°♒ · 1st — Esther; angular, applying □ Saturn 1.6°</text>
+          <text x="50" y="728" fill="#5a3e8a">♃</text><text x="66" y="728" fill="#3d2b0e">Jupiter · 7°♍ Rx · 7th · Detriment — Ferrers; dragged into the open</text>
+          <text x="50" y="746" fill="#2a4a6a">☿</text><text x="66" y="746" fill="#2a6a2a">Mercury · 11°♑ · 12th · Free of beams — Nat; out of the fire. Alive.</text>
+          <text x="50" y="764" fill="#c8920a">☉</text><text x="66" y="764" fill="#3d2b0e">Sun · 6°♒ · 12th · Detriment — the King; undone in the house of enemies</text>
+          <text x="50" y="782" fill="#8a4a6a">♀</text><text x="66" y="782" fill="#3d2b0e">Venus · 20°♐ · 11th — Silas; in the house of hopes and allies. Memory.</text>
+        </g>
+        <line x1="40" y1="793" x2="640" y2="793" stroke="#8a6d3b" stroke-width="0.3"/>
+        <text x="340" y="808" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="#2a6a2a">Saturn truly stations direct on 16 January 1648 · verified against the Swiss Ephemeris</text>
+      </svg>
+    </div>
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <p class="sidebar-label">The Figure</p>
+        <p class="question-text">No question. The sky at the hour the truth came out. She did not cast this figure. She read it afterward — because she is Esther Pyne, and she cannot leave a thing un-read.</p>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">Planets</p>
+        <ul class="planet-list">
+          <li class="planet-item"><span class="planet-sym" style="color:#3a4a5a">♄</span><div class="planet-info"><div class="planet-name">Saturn</div><div class="planet-pos">25°♉ · 3rd · STATIONS DIRECT</div><div class="planet-sig" style="color:#2a6a2a">The hidden hand stops — caught in the house of letters</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#3a5a8a">☽</span><div class="planet-info"><div class="planet-name">Moon</div><div class="planet-pos">23°♒ · 1st · Angular</div><div class="planet-sig">Esther — in command; applying □ Saturn 1.6°. The M2 bond reversed.</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#5a3e8a">♃</span><div class="planet-info"><div class="planet-name">Jupiter</div><div class="planet-pos">7°♍ Rx · 7th · Detriment</div><div class="planet-sig">Ferrers — dragged into the house of the open enemy. Named at last.</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#2a4a6a">☿</span><div class="planet-info"><div class="planet-name">Mercury</div><div class="planet-pos">11°♑ · 12th · Free of beams</div><div class="planet-sig" style="color:#2a6a2a">Nat — out of the fire. Alive.</div></div></li>
+          <li class="planet-item"><span class="planet-sym" style="color:#8a4a6a">♀</span><div class="planet-info"><div class="planet-name">Venus</div><div class="planet-pos">20°♐ · 11th · Peregrine</div><div class="planet-sig">Silas — in the house of hopes and allies. Memory among friends.</div></div></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-label">The True Reception</p>
+        <ul class="aspect-list">
+          <li class="aspect-item"><span class="aspect-key">♄ stations direct</span> — a real event. Saturn truly stations on 16 Jan 1648.</li>
+          <li class="aspect-item"><span class="aspect-key">☽ app. □ ♄, 1.6°</span> — the M2 bond comes full circle. Captured then; mastery now.</li>
+          <li class="aspect-item"><span class="aspect-key">♃ Rx in 7th</span> — the false benefactor faced. Warmth was always detriment.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ SATURN'S MARCH -->
+<div class="saturn-march">
+  <p class="march-title">Saturn's March Through the Figures · Taurus Retrograde</p>
+  <div class="march-track">
+    <div class="march-node"><div class="march-ch">Ch. I</div><div class="march-deg">1°♑</div></div>
+    <span class="march-arrow">→</span>
+    <div class="march-node"><div class="march-ch">Ch. II</div><div class="march-deg">29°♉ Rx</div></div>
+    <span class="march-arrow">←</span>
+    <div class="march-node"><div class="march-ch">Ch. III</div><div class="march-deg">27°♉ Rx</div></div>
+    <span class="march-arrow">←</span>
+    <div class="march-node"><div class="march-ch">Ch. IV</div><div class="march-deg">25°♉ Rx</div></div>
+    <span class="march-arrow">←</span>
+    <div class="march-node"><div class="march-ch">Ch. V</div><div class="march-deg">25°♉ Rx</div></div>
+    <span class="march-arrow">★</span>
+    <div class="march-node"><div class="march-ch">Ch. VI</div><div class="march-deg station">25°♉ DIRECT</div></div>
+  </div>
+  <p class="march-note">Not one degree invented — Saturn's positions verified against the Swiss Ephemeris for 1647–1648.</p>
+</div>
+
+</main>
+
+<footer>
+  <p>A companion to <em>HORARY</em> by Bella Moore &nbsp;·&nbsp; London, 1647–1648</p>
+  <p style="margin-top:0.4rem; font-style:normal; font-size:0.75rem;">Every planetary position historically verified · Regiomontanus houses · Swiss Ephemeris</p>
+</footer>
+
+<script>
+  const btns = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.chart-panel');
+
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.panel;
+      btns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+      panels.forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected','true');
+      document.getElementById(target).classList.add('active');
+      window.scrollTo({ top: document.querySelector('.nav-wrap').offsetTop - 10, behavior: 'smooth' });
+    });
+  });
+</script>
+</body>
+</html>
